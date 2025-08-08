@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PIXI Investment Platform</title>
+<style>
+  /* Reset & base */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f9f9f9; color: #222;
+    transition: background 0.3s, color 0.3s;
+  }
+  body.dark-mode {
+    background: #121212; color: #eee;
+  }
+  a {
+    color: inherit; text-decoration: none;
+  }
+
+  /* Layout */
+  .container {
+    display: flex; min-height: 100vh;
+  }
+  nav.sidebar {
+    width: 220px; background: #222; color: white; display: flex; flex-direction: column;
+  }
+  nav.sidebar.dark-mode {
+    background: #111;
+  }
+  nav.sidebar h2 {
+    margin: 1rem; font-weight: 700; letter-spacing: 2px;
+  }
+  nav.sidebar button, nav.sidebar .nav-link {
+    background: none; border: none; color: white; text-align: left;
+    padding: 15px 20px; cursor: pointer; font-size: 1rem; border-left: 4px solid transparent;
+    width: 100%; transition: background 0.2s, border-left-color 0.2s;
+  }
+  nav.sidebar button:hover, nav.sidebar .nav-link:hover {
+    background: #444; border-left-color: #00bfa5;
+  }
+  nav.sidebar button.active, nav.sidebar .nav-link.active {
+    background: #00bfa5; color: #111; border-left-color: #00bfa5;
+    font-weight: 700;
+  }
+  nav.sidebar button:disabled {
+    opacity: 0.5; cursor: default;
+  }
+
+  main.content {
+    flex-grow: 1; padding: 2rem;
+    overflow-y: auto;
+  }
+  header.topbar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;
+  }
+  header.topbar h1 {
+    margin: 0; font-size: 1.5rem; font-weight: 700;
+  }
+  #darkmode-toggle {
+    background: #00bfa5; border: none; color: #111;
+    padding: 0.4rem 0.8rem; font-weight: 700; border-radius: 4px; cursor: pointer;
+  }
+  #darkmode-toggle[aria-pressed="true"] {
+    background: #00564d; color: #eee;
+  }
+
+  /* Cards */
+  .card {
+    background: white; border-radius: 6px; padding: 1rem; margin-bottom: 1rem;
+    box-shadow: 0 2px 5px rgb(0 0 0 / 0.1);
+    transition: background 0.3s, color 0.3s;
+  }
+  body.dark-mode .card {
+    background: #1e1e1e; color: #ddd;
+    box-shadow: 0 2px 5px rgb(255 255 255 / 0.1);
+  }
+
+  /* Overview stats */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  .stat {
+    background: #00bfa5; color: #111; font-weight: 700;
+    border-radius: 6px; padding: 1rem; text-align: center;
+  }
+  body.dark-mode .stat {
+    background: #008374; color: #eee;
+  }
+  .stat .label {
+    font-size: 0.85rem; margin-bottom: 0.3rem;
+  }
+  .stat .value {
+    font-size: 1.4rem;
+  }
+
+  /* Forms */
+  form {
+    max-width: 400px;
+  }
+  label {
+    display: block; margin: 1rem 0 0.3rem;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  select {
+    width: 100%; padding: 0.5rem; font-size: 1rem;
+    border-radius: 4px; border: 1px solid #ccc;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus {
+    outline: none; border-color: #00bfa5;
+  }
+  button[type="submit"], button {
+    margin-top: 1.2rem; background: #00bfa5; color: #111; border: none;
+    padding: 0.7rem 1.2rem; font-weight: 700; border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button[type="submit"]:disabled {
+    background: #6dcfc9; cursor: default;
+  }
+  button:hover:not(:disabled) {
+    background: #008374;
+    color: #eee;
+  }
+
+  .error {
+    color: #d32f2f; font-size: 0.9rem; margin-top: 0.3rem;
+  }
+
+  /* Password toggle button */
+  .password-wrapper {
+    position: relative;
+  }
+  .toggle-password {
+    position: absolute;
+    right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: #00bfa5;
+    cursor: pointer; font-weight: 700;
+    padding: 0 0.3rem;
+    font-size: 0.9rem;
+  }
+
+  /* Project details text */
+  #project-details {
+    font-style: italic; color: #555; min-height: 1.2em;
+  }
+  body.dark-mode #project-details {
+    color: #aaa;
+  }
+
+  /* Activity list */
+  ul.activity-list {
+    list-style: none; padding-left: 0;
+  }
+  ul.activity-list li {
+    border-bottom: 1px solid #ddd; padding: 0.5rem 0;
+  }
+  body.dark-mode ul.activity-list li {
+    border-color: #444;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    nav.sidebar {
+      width: 60px;
+    }
+    nav.sidebar button, nav.sidebar .nav-link {
+      padding: 10px 8px;
+      font-size: 0;
+      border-left: none;
+      text-align: center;
+    }
+    nav.sidebar button::before {
+      content: attr(data-tooltip);
+      position: absolute; left: 70px; background: #222; color: white;
+      padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s;
+      font-size: 0.8rem;
+    }
+    nav.sidebar button:hover::before {
+      opacity: 1; pointer-events: auto;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <nav class="sidebar" id="sidebar">
+    <h2>PIXI</h2>
+    <button class="nav-link" id="nav-overview" data-tooltip="Overview">Overview</button>
+    <button class="nav-link" id="nav-projects" data-tooltip="Projects">Projects</button>
+    <button class="nav-link" id="nav-deposit" data-tooltip="Deposit">Deposit</button>
+    <button class="nav-link" id="nav-invest" data-tooltip="Invest">Invest</button>
+    <button class="nav-link" id="nav-mining" data-tooltip="Mining Tool">Mining Tool</button>
+    <button class="nav-link" id="nav-withdraw" data-tooltip="Withdraw">Withdraw</button>
+    <button class="nav-link" id="nav-activity" data-tooltip="Activity">Activity</button>
+    <button class="nav-link" id="nav-profile" data-tooltip="Profile">Profile</button>
+    <button class="nav-link" id="nav-login" data-tooltip="Login/Register">Login/Register</button>
+    <button class="nav-link" id="nav-logout" data-tooltip="Logout">Logout</button>
+  </nav>
+  <main class="content" role="main" aria-live="polite">
+    <header class="topbar">
+      <h1 id="greeting">Welcome to PIXI</h1>
+      <button id="darkmode-toggle" aria-pressed="false">Dark Mode</button>
+    </header>
+    <section id="tab-content" tabindex="0"></section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- Data and state ---
+
+  const projects = [
+    { id: 1, name: 'Gold Mining', description: 'High ROI gold mining project.', roiGoal: 15, minInvestment: 100 },
+    { id: 2, name: 'Bitcoin Mining', description: 'Cryptocurrency mining operation.', roiGoal: 20, minInvestment: 250 },
+    { id: 3, name: 'Solar Energy', description: 'Renewable energy investment.', roiGoal: 12, minInvestment: 150 },
+    { id: 4, name: 'Lithium Extraction', description: 'Battery material mining.', roiGoal: 18, minInvestment: 200 },
+    { id: 5, name: 'Diamond Mining', description: 'High-value gemstone project.', roiGoal: 22, minInvestment: 500 },
+    { id: 6, name: 'Oil Extraction', description: 'Fossil fuel mining.', roiGoal: 10, minInvestment: 300 },
+    { id: 7, name: 'Rare Earth Elements', description: 'Critical tech minerals.', roiGoal: 17, minInvestment: 180 },
+    { id: 8, name: 'Coal Mining', description: 'Traditional energy mining.', roiGoal: 9, minInvestment: 120 },
+  ];
+
+  let currentUser = null; // {email, name}
+  let currentTab = 'login';
+
+  // DOM refs
+  const tabContent = document.getElementById('tab-content');
+  const greeting = document.getElementById('greeting');
+  const darkModeToggle = document.getElementById('darkmode-toggle');
+  const navButtons = {
+    overview: document.getElementById('nav-overview'),
+    projects: document.getElementById('nav-projects'),
+    deposit: document.getElementById('nav-deposit'),
+    invest: document.getElementById('nav-invest'),
+    mining: document.getElementById('nav-mining'),
+    withdraw: document.getElementById('nav-withdraw'),
+    activity: document.getElementById('nav-activity'),
+    profile: document.getElementById('nav-profile'),
+    login: document.getElementById('nav-login'),
+    logout: document.getElementById('nav-logout'),
+  };
+
+  // LocalStorage keys
+  const LS_USERS = 'pixiUsers'; // {email: {name,password}}
+  const LS_CURRENT_USER = 'pixiCurrentUser';
+
+  // --- Helpers ---
+
+  function getUsers() {
+    return JSON.parse(localStorage.getItem(LS_USERS) || '{}');
+  }
+  function saveUsers(users) {
+    localStorage.setItem(LS_USERS, JSON.stringify(users));
+  }
+  function saveCurrentUser(email) {
+    localStorage.setItem(LS_CURRENT_USER, email);
+  }
+  function getCurrentUserEmail() {
+    return localStorage.getItem(LS_CURRENT_USER);
+  }
+
+  function getUserData(email) {
+    let data = localStorage.getItem(`pixiUserData_${email}`);
+    if (!data) {
+      data = {
+        deposits: [],
+        investments: [],
+        withdrawals: [],
+        activity: [],
+        mining: { totalEarnings: 0 },
+      };
+      localStorage.setItem(`pixiUserData_${email}`, JSON.stringify(data));
+      return data;
+    }
+    return JSON.parse(data);
+  }
+  function saveUserData(email, data) {
+    localStorage.setItem(`pixiUserData_${email}`, JSON.stringify(data));
+  }
+
+  function formatUSD(val) {
+    return `$${val.toFixed(2)}`;
+  }
+
+  function getAvailableBalance(data) {
+    const depositsSum = data.deposits.reduce((a,d) => a + d.amount, 0);
+    const investmentsSum = data.investments.reduce((a,i) => a + i.amount, 0);
+    const withdrawalsSum = data.withdrawals.reduce((a,w) => a + w.amount, 0);
+    return depositsSum - investmentsSum - withdrawalsSum;
+  }
+
+  function updateGreeting() {
+    if (currentUser) {
+      greeting.textContent = `Hello, ${currentUser.name}!`;
+    } else {
+      greeting.textContent = 'Welcome to PIXI';
+    }
+  }
+
+  // Enable/disable nav buttons based on login
+  function updateNav() {
+    const loggedIn = !!currentUser;
+    navButtons.overview.disabled = !loggedIn;
+    navButtons.projects.disabled = false;
+    navButtons.deposit.disabled = !loggedIn;
+    navButtons.invest.disabled = !loggedIn;
+    navButtons.mining.disabled = !loggedIn;
+    navButtons.withdraw.disabled = !loggedIn;
+    navButtons.activity.disabled = !loggedIn;
+    navButtons.profile.disabled = !loggedIn;
+    navButtons.login.disabled = loggedIn;
+    navButtons.logout.disabled = !loggedIn;
+  }
+
+  function setActiveNav(tab) {
+    Object.entries(navButtons).forEach(([key, btn]) => {
+      if (key === tab) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  // Logout user
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem(LS_CURRENT_USER);
+  }
+
+  // --- Render functions ---
+
+  // Overview tab
+  function renderOverview() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to view the overview.</p>';
+      return;
+    }
+    const data = getUserData(currentUser.email);
+    const deposits = data.deposits.reduce((a,d) => a + d.amount, 0);
+    const investments = data.investments.reduce((a,i) => a + i.amount, 0);
+    const withdrawals = data.withdrawals.reduce((a,w) => a + w.amount, 0);
+    const miningEarnings = data.mining.totalEarnings || 0;
+    const availableBalance = getAvailableBalance(data);
+    const totalNetWorth = availableBalance + miningEarnings;
+
+    tabContent.innerHTML = `
+      <h2>Overview</h2>
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="label">Total Net Worth</div>
+          <div class="value">${formatUSD(totalNetWorth)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Available Balance</div>
+          <div class="value">${formatUSD(availableBalance)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total Deposits</div>
+          <div class="value">${formatUSD(deposits)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total Investments</div>
+          <div class="value">${formatUSD(investments)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Mining Earnings</div>
+          <div class="value">${formatUSD(miningEarnings)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Withdrawn</div>
+          <div class="value">${formatUSD(withdrawals)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Projects tab
+  function renderProjects() {
+    tabContent.innerHTML = `
+      <h2>Projects</h2>
+      <div>
+        ${projects.map(p => `
+          <div class="card">
+            <h3>${p.name}</h3>
+            <p>${p.description}</p>
+            <p><strong>ROI Goal:</strong> ${p.roiGoal}%</p>
+            <p><strong>Minimum Investment:</strong> ${formatUSD(p.minInvestment)}</p>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // Deposit tab
+  function renderDeposit() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to deposit funds.</p>';
+      return;
+    }
+    tabContent.innerHTML = `
+      <h2>Deposit Funds</h2>
+      <form id="deposit-form" novalidate>
+        <label for="deposit-amount">Amount ($)</label>
+        <input type="number" id="deposit-amount" min="1" step="0.01" required />
+        <label for="payment-method">Payment Method</label>
+        <select id="payment-method" required>
+          <option value="">Select method</option>
+          <option value="mobilemoney">Mobile Money</option>
+          <option value="creditcard">Credit Card</option>
+        </select>
+        <div id="mobilemoney-fields" style="display:none; margin-top: 0.5rem;">
+          <label for="mobilemoney-number">Mobile Money Number</label>
+          <input type="text" id="mobilemoney-number" placeholder="e.g. 0244123456" pattern="[0-9]{9,15}" />
+        </div>
+        <div id="creditcard-fields" style="display:none; margin-top: 0.5rem;">
+          <label for="card-number">Card Number</label>
+          <input type="text" id="card-number" maxlength="19" placeholder="xxxx xxxx xxxx xxxx" />
+          <label for="card-expiry">Expiry (MM/YY)</label>
+          <input type="text" id="card-expiry" maxlength="5" placeholder="MM/YY" />
+          <label for="card-cvc">CVC</label>
+          <input type="text" id="card-cvc" maxlength="4" placeholder="123" />
+        </div>
+        <div class="error" id="deposit-error"></div>
+        <button type="submit" id="deposit-submit" disabled>Deposit</button>
+      </form>
+    `;
+
+    const paymentSelect = document.getElementById('payment-method');
+    const mobileFields = document.getElementById('mobilemoney-fields');
+    const creditFields = document.getElementById('creditcard-fields');
+    const depositSubmit = document.getElementById('deposit-submit');
+    const depositAmountInput = document.getElementById('deposit-amount');
+    const depositError = document.getElementById('deposit-error');
+
+    function validateDepositForm() {
+      depositError.textContent = '';
+      const amount = parseFloat(depositAmountInput.value);
+      const method = paymentSelect.value;
+      if (isNaN(amount) || amount < 1) return false;
+      if (method === '') return false;
+      if (method === 'mobilemoney') {
+        const mobileNum = document.getElementById('mobilemoney-number').value.trim();
+        if (!/^[0-9]{9,15}$/.test(mobileNum)) return false;
+      } else if (method === 'creditcard') {
+        const cardNum = document.getElementById('card-number').value.trim();
+        const expiry = document.getElementById('card-expiry').value.trim();
+        const cvc = document.getElementById('card-cvc').value.trim();
+        if (!/^\d{13,19}$/.test(cardNum.replace(/\s+/g, ''))) return false;
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) return false;
+        if (!/^\d{3,4}$/.test(cvc)) return false;
+      }
+      return true;
+    }
+
+    function toggleDepositButton() {
+      depositSubmit.disabled = !validateDepositForm();
+    }
+
+    paymentSelect.addEventListener('change', () => {
+      depositError.textContent = '';
+      if (paymentSelect.value === 'mobilemoney') {
+        mobileFields.style.display = 'block';
+        creditFields.style.display = 'none';
+      } else if (paymentSelect.value === 'creditcard') {
+        mobileFields.style.display = 'none';
+        creditFields.style.display = 'block';
+      } else {
+        mobileFields.style.display = 'none';
+        creditFields.style.display = 'none';
+      }
+      toggleDepositButton();
+    });
+
+    depositAmountInput.addEventListener('input', toggleDepositButton);
+    mobileFields.querySelector('input').addEventListener('input', toggleDepositButton);
+    creditFields.querySelectorAll('input').forEach(i => i.addEventListener('input', toggleDepositButton));
+
+    document.getElementById('deposit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validateDepositForm()) {
+        depositError.textContent = 'Please fill in all fields correctly.';
+        return;
+      }
+      const amount = parseFloat(depositAmountInput.value);
+      const method = paymentSelect.value;
+
+      // Simulate deposit processing
+      const userData = getUserData(currentUser.email);
+      userData.deposits.push({ amount, method, date: new Date().toISOString() });
+      userData.activity.push({ type: 'deposit', amount, method, date: new Date().toISOString() });
+      saveUserData(currentUser.email, userData);
+
+      alert(`Deposit of ${formatUSD(amount)} via ${method === 'mobilemoney' ? 'Mobile Money' : 'Credit Card'} successful!`);
+      renderDeposit();
+    });
+  }
+
+  // Invest tab
+  function renderInvest() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to invest.</p>';
+      return;
+    }
+    const userData = getUserData(currentUser.email);
+    const availableBalance = getAvailableBalance(userData);
+
+    tabContent.innerHTML = `
+      <h2>Invest in Projects</h2>
+      <p>Your available balance: <strong>${formatUSD(availableBalance)}</strong></p>
+      <form id="invest-form" novalidate>
+        <label for="project-select">Select Project</label>
+        <select id="project-select" required>
+          <option value="">Choose a project</option>
+          ${projects.map(p => `<option value="${p.id}">${p.name} (Min ${formatUSD(p.minInvestment)})</option>`).join('')}
+        </select>
+        <div id="project-details" aria-live="polite" style="margin-top:0.75rem;"></div>
+        <label for="invest-amount">Investment Amount ($)</label>
+        <input type="number" id="invest-amount" min="1" step="0.01" disabled required />
+        <div class="error" id="invest-error" aria-live="assertive" style="color: red; margin-top: 0.5rem;"></div>
+        <button type="submit" id="invest-btn" disabled style="margin-top: 1rem;">Invest</button>
+      </form>
+    `;
+
+    const projectSelect = document.getElementById('project-select');
+    const investAmountInput = document.getElementById('invest-amount');
+    const investBtn = document.getElementById('invest-btn');
+    const investErrorDiv = document.getElementById('invest-error');
+    const projectDetailsDiv = document.getElementById('project-details');
+
+    let selectedProject = null;
+
+    projectSelect.addEventListener('change', () => {
+      investErrorDiv.textContent = '';
+      const pid = Number(projectSelect.value);
+      selectedProject = projects.find(p => p.id === pid);
+      if (selectedProject) {
+        projectDetailsDiv.textContent =
+          `${selectedProject.description} ROI Goal: ${selectedProject.roiGoal}%, Minimum Investment: ${formatUSD(selectedProject.minInvestment)}`;
+        investAmountInput.disabled = false;
+        investAmountInput.min = selectedProject.minInvestment;
+        investAmountInput.value = '';
+        investBtn.disabled = true;
+      } else {
+        projectDetailsDiv.textContent = '';
+        investAmountInput.disabled = true;
+        investBtn.disabled = true;
+      }
+    });
+
+    investAmountInput.addEventListener('input', () => {
+      investErrorDiv.textContent = '';
+      if (!selectedProject) {
+        investBtn.disabled = true;
+        return;
+      }
+      const val = Number(investAmountInput.value);
+      const availableBalance = getAvailableBalance(getUserData(currentUser.email));
+      if (isNaN(val)) {
+        investBtn.disabled = true;
+        return;
+      }
+      if (val < selectedProject.minInvestment) {
+        investErrorDiv.textContent = `Amount must be at least ${formatUSD(selectedProject.minInvestment)}.`;
+        investBtn.disabled = true;
+      } else if (val > availableBalance) {
+        investErrorDiv.textContent = `Insufficient balance. Your available balance is ${formatUSD(availableBalance)}.`;
+        investBtn.disabled = true;
+      } else {
+        investErrorDiv.textContent = '';
+        investBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('invest-form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (investBtn.disabled) return;
+      const amount = Number(investAmountInput.value);
+      if (!selectedProject || amount < selectedProject.minInvestment) {
+        investErrorDiv.textContent = 'Invalid investment.';
+        return;
+      }
+      const userData = getUserData(currentUser.email);
+      const availableBalance = getAvailableBalance(userData);
+      if (amount > availableBalance) {
+        investErrorDiv.textContent = 'Insufficient balance.';
+        return;
+      }
+      // Save investment
+      userData.investments.push({
+        projectId: selectedProject.id,
+        projectName: selectedProject.name,
+        amount,
+        date: new Date().toISOString(),
+      });
+      userData.activity.push({
+        type: 'investment',
+        projectId: selectedProject.id,
+        projectName: selectedProject.name,
+        amount,
+        date: new Date().toISOString(),
+      });
+      saveUserData(currentUser.email, userData);
+
+      alert(`Successfully invested ${formatUSD(amount)} in ${selectedProject.name}!`);
+      // Reset form
+      projectSelect.value = '';
+      projectDetailsDiv.textContent = '';
+      investAmountInput.value = '';
+      investAmountInput.disabled = true;
+      investBtn.disabled = true;
+
+      renderOverview(); // Refresh overview to update balances
+      switchTab('overview');
+    });
+  }
+
+  // Mining Tool tab
+  function renderMining() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to use the mining tool.</p>';
+      return;
+    }
+    const data = getUserData(currentUser.email);
+    tabContent.innerHTML = `
+      <h2>Mining Tool</h2>
+      <p>Total Mining Earnings: <strong>${formatUSD(data.mining.totalEarnings || 0)}</strong></p>
+      <button id="mine-btn">Simulate Mining (Earn $5)</button>
+    `;
+    document.getElementById('mine-btn').addEventListener('click', () => {
+      data.mining.totalEarnings = (data.mining.totalEarnings || 0) + 5;
+      data.activity.push({ type: 'mining', amount: 5, date: new Date().toISOString() });
+      saveUserData(currentUser.email, data);
+      alert('You earned $5 mining!');
+      renderMining();
+    });
+  }
+
+  // Withdraw tab
+  function renderWithdraw() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to withdraw funds.</p>';
+      return;
+    }
+    const data = getUserData(currentUser.email);
+    const availableBalance = getAvailableBalance(data);
+
+    tabContent.innerHTML = `
+      <h2>Withdraw Funds</h2>
+      <p>Available balance: <strong>${formatUSD(availableBalance)}</strong></p>
+      <form id="withdraw-form" novalidate>
+        <label for="withdraw-amount">Amount to withdraw ($)</label>
+        <input type="number" id="withdraw-amount" min="1" max="${availableBalance}" step="0.01" required />
+        <div class="error" id="withdraw-error"></div>
+        <button type="submit" disabled id="withdraw-btn">Withdraw</button>
+      </form>
+    `;
+
+    const withdrawAmountInput = document.getElementById('withdraw-amount');
+    const withdrawBtn = document.getElementById('withdraw-btn');
+    const withdrawError = document.getElementById('withdraw-error');
+
+    withdrawAmountInput.addEventListener('input', () => {
+      withdrawError.textContent = '';
+      const val = parseFloat(withdrawAmountInput.value);
+      if (isNaN(val) || val < 1 || val > availableBalance) {
+        withdrawBtn.disabled = true;
+        if (val > availableBalance) {
+          withdrawError.textContent = 'Amount exceeds available balance.';
+        } else {
+          withdrawError.textContent = '';
+        }
+      } else {
+        withdrawBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('withdraw-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const val = parseFloat(withdrawAmountInput.value);
+      if (isNaN(val) || val < 1 || val > availableBalance) return;
+      data.withdrawals.push({ amount: val, date: new Date().toISOString() });
+      data.activity.push({ type: 'withdrawal', amount: val, date: new Date().toISOString() });
+      saveUserData(currentUser.email, data);
+      alert(`Withdrawal of ${formatUSD(val)} successful!`);
+      renderOverview();
+      switchTab('overview');
+    });
+  }
+
+  // Activity tab
+  function renderActivity() {
+    if (!currentUser) {
+      tabContent.innerHTML = '<p>Please login to see activity.</p>';
+      return;
+    }
+    const data = getUserData(currentUser.email);
+    const allActivity = data.activity.slice().sort((a,b) => new Date(b.date) - new Date(a.date));
+    tabContent.innerHTML = `
+      <h2>Activity</h2>
+      ${allActivity.length === 0 ? '<p>No activity yet.</p>' : `
+        <ul class="activity-list" aria-live="polite" aria-relevant="additions">
+          ${allActivity.map(a => {
+            const d = new Date(a.date).toLocaleString();
+            switch(a.type) {
+              case 'deposit': return `<li>[${d}] Deposited ${formatUSD(a.amount)} via ${a.method}</li>`;
+              case 'investment': return `<li>[${d}] Invested ${formatUSD(a.amount)} in ${a.projectName}</li>`;
+              case 'withdrawal': return `<li>[${d}] Withdrew ${formatUSD(a.amount)}</li>`;
+              case 'mining': return `<li>[${d}] Earned ${formatUSD(a.amount)} mining</li>`;
+              default: return `<li>[${d}] Unknown activity</li>`;
+            }
+          }).join('')}
+        </ul>
+      `}
+    `;
+  }
+
+  // Profile tab
+function renderProfile() {
+  if (!currentUser) {
+    tabContent.innerHTML = '<p>Please login to see profile.</p>';
+    return;
+  }
+  
+  tabContent.innerHTML = `
+    <h2>Profile</h2>
+    <p><strong>Name:</strong> ${currentUser.name}</p>
+    <p><strong>Email:</strong> <span id="current-email">${currentUser.email}</span></p>
+    <button id="logout-btn">Logout</button>
+
+    <hr />
+
+    <h3>Change Password</h3>
+    <form id="change-password-form" novalidate>
+      <label for="current-password">Current Password</label>
+      <input type="password" id="current-password" required autocomplete="current-password" />
+      <label for="new-password">New Password (min 6 chars)</label>
+      <input type="password" id="new-password" required autocomplete="new-password" />
+      <label for="confirm-password">Confirm New Password</label>
+      <input type="password" id="confirm-password" required autocomplete="new-password" />
+      <div class="error" id="change-password-error" style="color:red; margin-top:0.5rem;"></div>
+      <div class="success" id="change-password-success" style="color:green; margin-top:0.5rem;"></div>
+      <button type="submit">Change Password</button>
+    </form>
+
+    <hr />
+
+    <h3>Change Email</h3>
+    <form id="change-email-form" novalidate>
+      <label for="new-email">New Email</label>
+      <input type="email" id="new-email" required autocomplete="email" />
+      <label for="email-password">Current Password (for verification)</label>
+      <input type="password" id="email-password" required autocomplete="current-password" />
+      <div class="error" id="change-email-error" style="color:red; margin-top:0.5rem;"></div>
+      <div class="success" id="change-email-success" style="color:green; margin-top:0.5rem;"></div>
+      <button type="submit">Change Email</button>
+    </form>
+  `;
+
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    logout();
+    updateNav();
+    updateGreeting();
+    switchTab('login');
+  });
+
+  // Change Password Form Logic
+  const changePasswordForm = document.getElementById('change-password-form');
+  const cpError = document.getElementById('change-password-error');
+  const cpSuccess = document.getElementById('change-password-success');
+  
+  changePasswordForm.addEventListener('submit', e => {
+    e.preventDefault();
+    cpError.textContent = '';
+    cpSuccess.textContent = '';
+
+    const currentPass = changePasswordForm['current-password'].value;
+    const newPass = changePasswordForm['new-password'].value;
+    const confirmPass = changePasswordForm['confirm-password'].value;
+
+    if (!currentPass || !newPass || !confirmPass) {
+      cpError.textContent = 'Please fill in all password fields.';
+      return;
+    }
+    if (newPass.length < 6) {
+      cpError.textContent = 'New password must be at least 6 characters.';
+      return;
+    }
+    if (newPass !== confirmPass) {
+      cpError.textContent = 'New password and confirmation do not match.';
+      return;
+    }
+
+    const users = getUsers();
+    const userData = users[currentUser.email];
+    if (!userData || userData.password !== currentPass) {
+      cpError.textContent = 'Current password is incorrect.';
+      return;
+    }
+
+    // Update password
+    users[currentUser.email].password = newPass;
+    saveUsers(users);
+    cpSuccess.textContent = 'Password changed successfully!';
+    changePasswordForm.reset();
+  });
+
+  // Change Email Form Logic
+  const changeEmailForm = document.getElementById('change-email-form');
+  const ceError = document.getElementById('change-email-error');
+  const ceSuccess = document.getElementById('change-email-success');
+
+  changeEmailForm.addEventListener('submit', e => {
+    e.preventDefault();
+    ceError.textContent = '';
+    ceSuccess.textContent = '';
+
+    const newEmail = changeEmailForm['new-email'].value.trim().toLowerCase();
+    const password = changeEmailForm['email-password'].value;
+
+    if (!newEmail || !password) {
+      ceError.textContent = 'Please fill in all fields.';
+      return;
+    }
+
+    // Simple email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(newEmail)) {
+      ceError.textContent = 'Please enter a valid email address.';
+      return;
+    }
+
+    const users = getUsers();
+
+    if (!users[currentUser.email] || users[currentUser.email].password !== password) {
+      ceError.textContent = 'Current password is incorrect.';
+      return;
+    }
+
+    if (users[newEmail]) {
+      ceError.textContent = 'This email is already registered.';
+      return;
+    }
+
+    // Transfer user data to new email key
+    users[newEmail] = users[currentUser.email];
+    delete users[currentUser.email];
+    saveUsers(users);
+
+    // Update currentUser and UI
+    currentUser.email = newEmail;
+    saveCurrentUser(newEmail);
+    document.getElementById('current-email').textContent = newEmail;
+
+    ceSuccess.textContent = 'Email changed successfully!';
+    changeEmailForm.reset();
+  });
+}
+
+
+  // Login/Register tab
+  function renderLogin() {
+    if (currentUser) {
+      tabContent.innerHTML = `<p>You are already logged in as ${currentUser.name}.</p>`;
+      return;
+    }
+    tabContent.innerHTML = `
+      <h2>Login / Register</h2>
+      <form id="login-form" novalidate>
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" required autocomplete="username" />
+        <label for="login-password">Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="login-password" required autocomplete="current-password" />
+          <button type="button" class="toggle-password" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
+        <div class="error" id="login-error"></div>
+        <button type="submit">Login</button>
+      </form>
+      <hr />
+      <form id="register-form" novalidate>
+        <label for="register-name">Name</label>
+        <input type="text" id="register-name" required autocomplete="name" />
+        <label for="register-email">Email</label>
+        <input type="email" id="register-email" required autocomplete="email" />
+        <label for="register-password">Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="register-password" required autocomplete="new-password" />
+          <button type="button" class="toggle-password" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
+        <div class="error" id="register-error"></div>
+        <button type="submit">Register</button>
+      </form>
+    `;
+
+    // Show/hide password toggles
+    tabContent.querySelectorAll('.toggle-password').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = btn.previousElementSibling;
+        if (!input) return;
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = 'Hide';
+          btn.setAttribute('aria-pressed', 'true');
+        } else {
+          input.type = 'password';
+          btn.textContent = 'Show';
+          btn.setAttribute('aria-pressed', 'false');
+        }
+      });
+    });
+
+    // Login form submit
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    loginForm.addEventListener('submit', e => {
+      e.preventDefault();
+      loginError.textContent = '';
+      const email = loginForm['login-email'].value.trim().toLowerCase();
+      const password = loginForm['login-password'].value;
+      if (!email || !password) {
+        loginError.textContent = 'Please fill in all fields.';
+        return;
+      }
+      const users = getUsers();
+      if (!users[email]) {
+        loginError.textContent = 'No account found with that email.';
+        return;
+      }
+      if (users[email].password !== password) {
+        loginError.textContent = 'Incorrect password.';
+        return;
+      }
+      currentUser = { email, name: users[email].name };
+      saveCurrentUser(email);
+      updateNav();
+      updateGreeting();
+      alert(`Welcome back, ${currentUser.name}!`);
+      switchTab('overview');
+    });
+
+    // Register form submit
+    const registerForm = document.getElementById('register-form');
+    const registerError = document.getElementById('register-error');
+    registerForm.addEventListener('submit', e => {
+      e.preventDefault();
+      registerError.textContent = '';
+      const name = registerForm['register-name'].value.trim();
+      const email = registerForm['register-email'].value.trim().toLowerCase();
+      const password = registerForm['register-password'].value;
+      if (!name || !email || !password) {
+        registerError.textContent = 'Please fill in all fields.';
+        return;
+      }
+      if (password.length < 6) {
+        registerError.textContent = 'Password must be at least 6 characters.';
+        return;
+      }
+      const users = getUsers();
+      if (users[email]) {
+        registerError.textContent = 'Email already registered.';
+        return;
+      }
+      users[email] = { name, password };
+      saveUsers(users);
+      alert('Registration successful! You can now log in.');
+      registerForm.reset();
+    });
+  }
+
+  // --- Main tab switcher ---
+  function switchTab(tab) {
+    if (!Object.keys(navButtons).includes(tab)) return;
+    if ((tab !== 'login') && !currentUser && tab !== 'projects') {
+      tab = 'login'; // force login if required
+    }
+    currentTab = tab;
+    setActiveNav(tab);
+
+    switch(tab) {
+      case 'overview': renderOverview(); break;
+      case 'projects': renderProjects(); break;
+      case 'deposit': renderDeposit(); break;
+      case 'invest': renderInvest(); break;
+      case 'mining': renderMining(); break;
+      case 'withdraw': renderWithdraw(); break;
+      case 'activity': renderActivity(); break;
+      case 'profile': renderProfile(); break;
+      case 'login': renderLogin(); break;
+      case 'logout':
+        logout();
+        updateNav();
+        updateGreeting();
+        switchTab('login');
+        break;
+      default:
+        tabContent.innerHTML = '<p>Unknown tab.</p>';
+    }
+  }
+
+  // --- Dark mode ---
+  function initDarkMode() {
+    const dmKey = 'pixiDarkMode';
+    function applyDarkMode(enabled) {
+      if (enabled) {
+        document.body.classList.add('dark-mode');
+        document.querySelector('nav.sidebar').classList.add('dark-mode');
+        darkModeToggle.setAttribute('aria-pressed', 'true');
+        darkModeToggle.textContent = 'Light Mode';
+      } else {
+        document.body.classList.remove('dark-mode');
+        document.querySelector('nav.sidebar').classList.remove('dark-mode');
+        darkModeToggle.setAttribute('aria-pressed', 'false');
+        darkModeToggle.textContent = 'Dark Mode';
+      }
+    }
+    let enabled = JSON.parse(localStorage.getItem(dmKey)) || false;
+    applyDarkMode(enabled);
+    darkModeToggle.addEventListener('click', () => {
+      enabled = !enabled;
+      localStorage.setItem(dmKey, JSON.stringify(enabled));
+      applyDarkMode(enabled);
+    });
+  }
+
+  // --- Init ---
+
+  function init() {
+    // Restore current user if logged in
+    const email = getCurrentUserEmail();
+    if (email) {
+      const users = getUsers();
+      if (users[email]) {
+        currentUser = { email, name: users[email].name };
+      }
+    }
+    updateGreeting();
+    updateNav();
+    initDarkMode();
+    switchTab(currentUser ? 'overview' : 'login');
+
+    // Nav button clicks
+    Object.entries(navButtons).forEach(([key, btn]) => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        switchTab(key);
+      });
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+
+})();
+</script>
+
+</body>
+</html>
